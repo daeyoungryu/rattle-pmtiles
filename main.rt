@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+#![dialect(Rust)]
+use std::io::{self, Read, Write};
+
+mod hilbert {
+    #![dialect(Rattle)]
+
+    #[total]
+    pub fn order(x: bool, y: bool) -> u64
+        ensures { result ≤ 3 }
+        ensures { x ≡ false → (y ≡ false → result ≡ 0) }
+        ensures { x ≡ false → (y ≡ true → result ≡ 1) }
+        ensures { x ≡ true → (y ≡ true → result ≡ 2) }
+        ensures { x ≡ true → (y ≡ false → result ≡ 3) }
+    {
+        if x { if y { 2 } else { 3 } } else if y { 1 } else { 0 }
+    }
+}
+
+fn invalid() -> ! { std::process::exit(2) }
+
+fn key(z: u32, mut x: u32, mut y: u32) -> u64 {
+    if z > 31 || (x >> z) != 0 || (y >> z) != 0 { invalid(); }
+    let mut id = 0u64;
+    for level in (0..z).rev() {
+        let mask = 1u32 << level;
+        let right = (x & mask) != 0;
+        let upper = (y & mask) != 0;
+        id = 4 * id + hilbert::order(right, upper);
+        if !upper {
+            // Only unprocessed low bits will be inspected again.
+            if right { x = !x; y = !y; }
+            std::mem::swap(&mut x, &mut y);
+        }
+    }
+    id + ((1u64 << (2*z)) - 1) / 3
+}
+
+fn main() {
+    let mut src = Vec::new();
+    io::stdin().take(3000001).read_to_end(&mut src).unwrap();
+    if src.is_empty() || src.len()%12 != 0 { invalid(); }
+    let mut out = Vec::with_capacity(src.len()/12*8);
+    for row in src.chunks_exact(12) {
+        let read = |i: usize| u32::from_le_bytes(row[i..i+4].try_into().unwrap());
+        out.extend_from_slice(&key(read(0), read(4), read(8)).to_le_bytes());
+    }
+    io::stdout().write_all(&out).unwrap();
+}

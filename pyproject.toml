@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rattle-pmtiles"
+version = "0.1.0"
+description = "Batch Hilbert tile IDs for PMTiles v3 coordinates"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.optional-dependencies]
+test = ["pmtiles==3.8.2"]
+
+[tool.setuptools]
+py-modules = ["rattle_pmtiles"]
+include-package-data = false
